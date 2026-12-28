@@ -1,4 +1,4 @@
-﻿name: AirPortRTW build and release
+name: AirPortRTW build and release
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: SAE, handshake, encryption and replay tests
