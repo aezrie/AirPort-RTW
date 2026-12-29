@@ -11,6 +11,66 @@ permissions:
   contents: read
 
 jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap dependencies
+        run: ./scripts/bootstrap-deps.sh
+      - name: Driver regression checks
+        run: |
+          for test in tests/check_*.py; do
+            if [[ "$test" == tests/check_stack_budget.py ]]; then
+              python3 "$test" --self-test
+            else
+              python3 "$test"
+            fi
+          done
+      - name: Cross-compile kext objects against MacKernelSDK
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang llvm
+          mkdir -p .xcheck/bin .xcheck/sdk/System/Library/Frameworks/Kernel.framework .xcheck/sdk/usr/include
+          ln -s "$PWD/MacKernelSDK/Headers" .xcheck/sdk/System/Library/Frameworks/Kernel.framework/Headers
+          printf '#include <kern/assert.h>\n' > .xcheck/sdk/usr/include/assert.h
+          cat > .xcheck/bin/xcrun <<'SHIM'
+          #!/bin/sh
+          tool="${1:-}"
+          shift || true
+          case "$tool" in
+            --show-sdk-path) echo "$PWD/.xcheck/sdk" ;;
+            libtool)
+              out=""
+              objs=""
+              while [ $# -gt 0 ]; do
+                case "$1" in
+                  -static) shift ;;
+                  -o) out="$2"; shift 2 ;;
+                  *) objs="$objs $1"; shift ;;
+                esac
+              done
+              # shellcheck disable=SC2086
+              exec llvm-ar rcs "$out" $objs
+              ;;
+            clang|clang++) exec "$tool" -target x86_64-apple-macos13.0 "$@" ;;
+            *) exec "$tool" "$@" ;;
+          esac
+          SHIM
+          chmod +x .xcheck/bin/xcrun
+          PATH="$PWD/.xcheck/bin:$PATH" make compile-check
+          # Same scalar-path invariants the macOS job checks, read directly from
+          # the cross-compiled Mach-O object with LLVM tools.
+          if llvm-objdump -d build/airport/RTW88WPA3Crypto.o | grep -Eiq '%?(xmm|ymm|zmm)[0-9]'; then
+            echo "ERROR: SIMD register use in scalar kernel CCMP object" >&2
+            exit 1
+          fi
+          if llvm-nm build/airport/RTW88WPA3Crypto.o | grep -Eq '__cxx_global_var_init|_GLOBAL__sub_I|__cxa_guard'; then
+            echo "ERROR: static initializer in scalar kernel CCMP object" >&2
+            exit 1
+          fi
+          echo "PASS: every kext object and the SAE archive compiled against MacKernelSDK"
+
   build:
     runs-on: macos-15-intel
     steps:

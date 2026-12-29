@@ -372,8 +372,13 @@ AIRPORT_LDFLAGS := \
     $(MKSDK)/Library/x86_64/libkmod.a \
     -Xlinker -undefined -Xlinker dynamic_lookup
 
-.PHONY: airport
+.PHONY: airport compile-check
 airport: $(AIRPORT_OUT_BIN)
+
+# Compile every kext object (and the SAE archive) without linking. Used by
+# the Linux compile-check CI job to catch source errors while macOS hosted
+# runners are unavailable; it does not produce a loadable kext.
+compile-check: $(AIRPORT_ALL_OBJS)
 
 $(AIRPORT_OUT_BIN): $(AIRPORT_ALL_OBJS) $(AIRPORT_KEXT_SKEL)/Contents/Info.plist | $(AIRPORT_OUT_KEXT)/Contents/MacOS
 	@echo "  LD   $(notdir $@)"
