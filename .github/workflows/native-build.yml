@@ -199,6 +199,14 @@ jobs:
             exit 1
           fi
           xcrun lipo build/out/AirPortRTW.kext/Contents/MacOS/AirPortRTW -verify_arch x86_64
+          echo "--- debug nm ---"
+          xcrun nm -n build/out/AirPortRTW.kext/Contents/MacOS/AirPortRTW | grep -i apple80211_ioctl | head -4 || true
+          echo "--- debug otool ---"
+          xcrun otool -tvV build/out/AirPortRTW.kext/Contents/MacOS/AirPortRTW > /tmp/disasm.txt || true
+          wc -l /tmp/disasm.txt
+          grep -n 'apple80211_ioctl' /tmp/disasm.txt | head -4 || true
+          head -12 /tmp/disasm.txt || true
+          echo "--- end debug ---"
           python3 tests/check_stack_budget.py build/out/AirPortRTW.kext/Contents/MacOS/AirPortRTW
       - name: Package minimal release and verify contents
         run: python3 scripts/package-release.py
@@ -209,6 +217,13 @@ jobs:
             build/AirPortRTW-1.3.1.zip
             build/AirPortRTW-1.3.1.zip.sha256
           if-no-files-found: error
+      - name: Upload kext for diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirPortRTW-kext-debug
+          path: build/out/AirPortRTW.kext
+          if-no-files-found: ignore
 
   build:
     runs-on: macos-15-intel
