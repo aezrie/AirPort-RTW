@@ -99,6 +99,7 @@ jobs:
           mkdir -p "$TOOLCHAIN" .xcheck/src
           git clone --depth 1 https://github.com/tpoechtrager/apple-libdispatch.git .xcheck/src/apple-libdispatch
           cmake -S .xcheck/src/apple-libdispatch -B .xcheck/build-dispatch -G Ninja \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_BUILD_TYPE=RELEASE -DCMAKE_INSTALL_PREFIX="$TOOLCHAIN" -DCMAKE_INSTALL_LIBDIR=lib
           cmake --build .xcheck/build-dispatch
           cmake --install .xcheck/build-dispatch
