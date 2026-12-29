@@ -82,7 +82,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang llvm cmake ninja-build rsync \
+          sudo apt-get install -y -qq clang llvm llvm-dev cmake ninja-build rsync \
             libbsd-dev uuid-dev libssl-dev zlib1g-dev libxml2-dev libbz2-dev \
             liblzma-dev autoconf automake libtool pkg-config
       - name: Cache cctools-port toolchain
@@ -90,7 +90,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .xcheck/toolchain
-          key: cctools-1035.1.102-ld64-957.1-libdispatch-v1
+          key: cctools-1035.1.102-ld64-957.1-libdispatch-llvm18-v2
       - name: Build Apple cctools and ld64 port for Linux
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
         run: |
@@ -107,7 +107,7 @@ jobs:
           cd .xcheck/src/cctools-port/cctools
           ./configure --prefix="$TOOLCHAIN" --target=x86_64-apple-darwin \
             --with-libdispatch="$TOOLCHAIN" --with-libblocksruntime="$TOOLCHAIN" \
-            --disable-lto-support
+            --with-llvm-config="$(command -v llvm-config-18 || command -v llvm-config)"
           make -j"$(nproc)"
           make install
       - name: Bootstrap dependencies
