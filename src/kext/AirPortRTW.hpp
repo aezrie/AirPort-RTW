@@ -31,6 +31,7 @@
 #include "RTW88AssocWire.hpp"
 #include "RTW88UserClient.hpp"  /* for struct RTW88StateResult */
 #include "RTW88AWDLManager.hpp"
+#include "RTW88Watchdog.hpp"
 
 
 /* The Ventura kernel SDK exposes APPLE80211_IOC_ROAM_PROFILE (216) but
@@ -328,6 +329,12 @@ private:
     bool _diagRingPrimed = false;
     volatile bool _diagnosticsInHardware = false;
     void waitForDiagnosticsIdle();
+    /* Association health watchdog: sampled on the controller workloop inside
+     * the diagnostics hardware fence.  Recovery restarts the radio through
+     * the same power-off/power-on primitives used by sleep/wake. */
+    RTW88Watchdog::Monitor _watchdog;
+    bool serviceWatchdog(const RTW88Watchdog::Observation &observation);
+    void publishWatchdogDiagnostics(uint64_t nowMs);
     IO80211WorkLoop       *_workLoop    = nullptr;
 
     SInt32 handleStationMACRequest(bool isSet, int selector,

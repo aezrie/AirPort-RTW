@@ -48,7 +48,7 @@ WPA3 data-path diagnostic. See upstream `docs/BOOT-ARGS.txt`.
 
 ## Build (GitHub Actions, no local macOS needed)
 
-The fork builds on GitHub's `macos-15` runner through
+The fork builds on GitHub's `macos-15-intel` runner through
 `.github/workflows/native-build.yml` (upstream workflow) and produces
 `AirPortRTW-1.3.1.zip` as a workflow artifact.
 
@@ -69,3 +69,12 @@ system_profiler SPAirPortDataType
 If Wi-Fi does not appear, confirm the PCI ID is `10ec:c821`, check `Kernel ->
 Add` order, the `IOSkywalkFamily` block, and that only one Wi-Fi driver is
 loaded (`kmutil showloaded | grep -iE 'AirPortRTW|IOSkywalk|IO80211'`).
+
+## Fork health watchdog
+
+This fork also carries an association watchdog that detects TX-ring stalls,
+prolonged RX silence and silent TX blackholes, then restarts the radio through
+the normal power-off/power-on path and asks CoreWiFi to reconnect. See
+[WATCHDOG.md](WATCHDOG.md) for thresholds, gates, cooldowns and IORegistry
+diagnostics (`WATCHDOG_*`). It is sampled inside the existing five-second
+diagnostics tick and does not add boot arguments.

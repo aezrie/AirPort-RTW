@@ -40,7 +40,9 @@ def verify(path):
         assert b'1.3.1-beta' not in binary.lower()
         assert b' (AirPortRTW ' + VERSION.encode() + b')' in binary
         assert b'RX_QOS_HT_CONTROL_FRAMES' in binary
-        for key in (b'TX_QUEUE_CAPACITY_TARGET', b'TX_QUEUE_PEAK', b'TX_GATE_DEPTH_CHECKS', b'TX_START_CALLS'):
+        for key in (b'TX_QUEUE_CAPACITY_TARGET', b'TX_QUEUE_PEAK', b'TX_GATE_DEPTH_CHECKS', b'TX_START_CALLS',
+                    b'RX_DATA_DELIVERED', b'WATCHDOG_RECOVERIES', b'WATCHDOG_FAILURES', b'WATCHDOG_SUPPRESSED',
+                    b'WATCHDOG_LAST_REASON', b'WATCHDOG_DIAGNOSTICS'):
             assert key in binary, key
         assert archive.getinfo(binary_name).external_attr >> 16 & 0o111, 'Missing executable mode'
         for name in NOTICES.values():
